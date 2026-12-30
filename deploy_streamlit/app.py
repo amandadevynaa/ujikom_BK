@@ -78,14 +78,11 @@ with st.form("form_input", border=False):
                 for kolom in daftar:
                     if kolom in langkah:
                         tipe = type(langkah[kolom])
-                        bawah, tengah, atas = info["angka"][kolom]
-                        tengah = round(tengah / langkah[kolom]) * langkah[kolom]
-                        bawah, tengah, atas = tipe(bawah), tipe(tengah), tipe(atas)
-                        data[kolom] = st.slider(label[kolom], bawah, atas, tengah,
+                        bawah, _, atas = info["angka"][kolom]
+                        data[kolom] = st.slider(label[kolom], tipe(bawah), tipe(atas),
                                                 step=langkah[kolom], key=kolom)
                     elif kolom in pakai_tombol:
-                        data[kolom] = st.pills(label[kolom], pilihan[kolom],
-                                               default=pilihan[kolom][0], key=kolom)
+                        data[kolom] = st.pills(label[kolom], pilihan[kolom], key=kolom)
                     else:
                         data[kolom] = st.select_slider(label[kolom], pilihan[kolom], key=kolom)
 
