@@ -80,45 +80,38 @@ with st.sidebar.expander("Penjelasan fitur"):
         st.write(f"**{kolom}** : {label[kolom]}")
 
 st.title("Prediksi Pengajuan Retur Pesanan")
-st.write("Atur angka dengan tombol **−** / **+** dan pilih kategori dari daftar, lalu klik **Prediksi**.")
 
 with st.form("form_input"):
-    tab1, tab2, tab3 = st.tabs(["Pelanggan", "Pesanan & Produk", "Pengiriman"])
+    c1, c2, c3 = st.columns(3, gap="large")
 
-    with tab1:
-        c1, c2 = st.columns(2)
-        with c1:
-            customer_segment = pilih("customer_segment")
-            account_age_months = isi_angka("account_age_months", bulat=True)
-            customer_rating = isi_angka("customer_rating", bulat=True)
-            survey_satisfaction_score = isi_angka("survey_satisfaction_score")
-        with c2:
-            support_contact_count = isi_angka("support_contact_count", bulat=True)
-            preferred_contact_channel = pilih("preferred_contact_channel")
-            estimated_monthly_spend_usd = isi_angka("estimated_monthly_spend_usd")
+    with c1:
+        st.subheader("Pelanggan")
+        customer_segment = pilih("customer_segment")
+        preferred_contact_channel = pilih("preferred_contact_channel")
+        account_age_months = isi_angka("account_age_months", bulat=True)
+        customer_rating = isi_angka("customer_rating", bulat=True)
+        survey_satisfaction_score = isi_angka("survey_satisfaction_score")
+        support_contact_count = isi_angka("support_contact_count", bulat=True)
+        estimated_monthly_spend_usd = isi_angka("estimated_monthly_spend_usd")
 
-    with tab2:
-        c1, c2 = st.columns(2)
-        with c1:
-            product_category = pilih("product_category")
-            product_weight_kg = isi_angka("product_weight_kg")
-            package_size = pilih("package_size")
-            order_value_band = pilih("order_value_band")
-        with c2:
-            order_priority = pilih("order_priority")
-            payment_method = pilih("payment_method")
-            order_amount_hike_pct = isi_angka("order_amount_hike_pct")
+    with c2:
+        st.subheader("Pesanan & Produk")
+        product_category = pilih("product_category")
+        package_size = pilih("package_size")
+        order_value_band = pilih("order_value_band")
+        order_priority = pilih("order_priority")
+        payment_method = pilih("payment_method")
+        product_weight_kg = isi_angka("product_weight_kg")
+        order_amount_hike_pct = isi_angka("order_amount_hike_pct")
 
-    with tab3:
-        c1, c2 = st.columns(2)
-        with c1:
-            shipping_method = pilih("shipping_method")
-            delivery_status = pilih("delivery_status")
-            promised_delivery_days = isi_angka("promised_delivery_days", bulat=True)
-        with c2:
-            warehouse_processing_hours = isi_angka("warehouse_processing_hours")
-            delivery_attempts = isi_angka("delivery_attempts", bulat=True)
-            locker_distance_km = isi_angka("locker_distance_km")
+    with c3:
+        st.subheader("Pengiriman")
+        shipping_method = pilih("shipping_method")
+        delivery_status = pilih("delivery_status")
+        promised_delivery_days = isi_angka("promised_delivery_days", bulat=True)
+        warehouse_processing_hours = isi_angka("warehouse_processing_hours")
+        delivery_attempts = isi_angka("delivery_attempts", bulat=True)
+        locker_distance_km = isi_angka("locker_distance_km")
 
     tombol = st.form_submit_button("Prediksi", type="primary")
 
@@ -149,20 +142,20 @@ if tombol:
     belum_diisi = [label[k] for k, v in data.items() if v is None]
 
     if belum_diisi:
-        st.warning("Data berikut belum diisi: " + ", ".join(belum_diisi))
+        st.info("Pilih dulu: " + ", ".join(belum_diisi))
     else:
         df_input = pd.DataFrame([data])[info["kolom"]]
         peluang = model.predict_proba(df_input)[0][1]
         hasil = model.predict(df_input)[0]
 
         st.subheader("Hasil Prediksi")
+        if hasil == 1:
+            st.markdown("#### Pesanan ini :orange[**berisiko diretur**]")
+        else:
+            st.markdown("#### Pesanan ini :blue[**kemungkinan tidak diretur**]")
+
         st.metric("Peluang Retur", f"{peluang * 100:.1f}%")
         st.progress(float(peluang))
-
-        if hasil == 1:
-            st.error("Pesanan ini **berisiko diretur**. Sebaiknya pelanggan dihubungi lebih awal.")
-        else:
-            st.success("Pesanan ini **kemungkinan tidak diretur**.")
 
 # feature importance
 st.divider()
@@ -173,6 +166,6 @@ nama_fitur = [n.split("__")[1] for n in nama_fitur]
 importance = pd.Series(model.named_steps["randomforestclassifier"].feature_importances_,
                        index=nama_fitur).sort_values(ascending=False).head(10)
 
-st.bar_chart(importance, horizontal=True, color="#1E88E5")
+st.bar_chart(importance, horizontal=True, sort=False, color="#1E88E5")
 st.caption("Semakin sering pelanggan menghubungi CS dan semakin rendah skor kepuasannya, "
            "semakin besar peluang pesanan diretur.")
