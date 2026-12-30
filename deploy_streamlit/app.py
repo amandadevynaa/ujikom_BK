@@ -35,6 +35,9 @@ label = {
 pilihan = dict(info["kategori"])
 pilihan["order_priority"] = ["Low", "Normal", "High", "Urgent"]
 
+# kolom kategori yang ditampilkan sebagai tombol pilihan
+pakai_tombol = ["preferred_contact_channel", "product_category", "payment_method"]
+
 # langkah geser untuk kolom angka
 langkah = {
     "support_contact_count": 1,
@@ -63,7 +66,7 @@ st.sidebar.caption("Form hanya menanyakan 8 data yang paling berpengaruh. "
                    "Data lainnya diisi otomatis dengan nilai yang paling umum.")
 
 st.title("Prediksi Pengajuan Retur Pesanan")
-st.caption("Geser setiap data pesanan di bawah, lalu klik Prediksi.")
+st.caption("Atur data pesanan di bawah, lalu klik Prediksi.")
 
 data = {}
 with st.form("form_input", border=False):
@@ -80,12 +83,19 @@ with st.form("form_input", border=False):
                         bawah, tengah, atas = tipe(bawah), tipe(tengah), tipe(atas)
                         data[kolom] = st.slider(label[kolom], bawah, atas, tengah,
                                                 step=langkah[kolom], key=kolom)
+                    elif kolom in pakai_tombol:
+                        data[kolom] = st.pills(label[kolom], pilihan[kolom],
+                                               default=pilihan[kolom][0], key=kolom)
                     else:
                         data[kolom] = st.select_slider(label[kolom], pilihan[kolom], key=kolom)
 
     tombol = st.form_submit_button("Prediksi", type="primary", use_container_width=True)
 
-if tombol:
+kosong = [label[k] for k, v in data.items() if v is None]
+
+if tombol and kosong:
+    st.info("Pilih dulu: " + ", ".join(kosong))
+elif tombol:
     df_input = pd.DataFrame([data]).reindex(columns=info["kolom"])
     peluang = model.predict_proba(df_input)[0][1]
     hasil = model.predict(df_input)[0]
