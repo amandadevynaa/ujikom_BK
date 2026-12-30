@@ -44,28 +44,26 @@ label = {
 }
 
 
+# pilihan nilai untuk kolom angka
+pilihan = dict(info["kategori"])
+pilihan["account_age_months"] = list(range(0, 22))
+pilihan["customer_rating"] = [1, 2, 3, 4, 5]
+pilihan["support_contact_count"] = list(range(0, 11))
+pilihan["promised_delivery_days"] = list(range(0, 16))
+pilihan["delivery_attempts"] = [1, 2, 3]
+pilihan["survey_satisfaction_score"] = [x / 2 for x in range(2, 21)]
+pilihan["order_amount_hike_pct"] = [x / 2 for x in range(22, 61)]
+pilihan["estimated_monthly_spend_usd"] = list(range(20, 741, 10))
+pilihan["locker_distance_km"] = [x / 2 for x in range(1, 69)]
+pilihan["product_weight_kg"] = [0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 5, 7.5, 10,
+                                15, 20, 30, 50, 75, 100, 150, 200, 250, 290]
+pilihan["warehouse_processing_hours"] = [1, 2, 3, 4, 6, 8, 10, 12, 16, 20, 24, 36, 48,
+                                         72, 96, 120, 168, 240, 336, 500, 1000, 1500, 2000, 2500]
+
+
 def pilih(kolom):
-    return st.selectbox(label[kolom], info["kategori"][kolom], index=None,
+    return st.selectbox(label[kolom], pilihan[kolom], index=None,
                         placeholder="Pilih", key=kolom)
-
-
-# besar langkah tombol + / - untuk kolom desimal
-langkah = {
-    "product_weight_kg": 0.5,
-    "survey_satisfaction_score": 0.5,
-    "estimated_monthly_spend_usd": 10.0,
-    "order_amount_hike_pct": 0.5,
-    "warehouse_processing_hours": 1.0,
-    "locker_distance_km": 0.5,
-}
-
-
-def isi_angka(kolom, bulat=False):
-    bawah, _, atas = info["angka"][kolom]
-    if bulat:
-        return st.number_input(label[kolom], int(bawah), int(atas), int(bawah), step=1, key=kolom)
-    return st.number_input(label[kolom], float(bawah), float(atas), float(bawah),
-                           step=langkah[kolom], key=kolom)
 
 
 # sidebar
@@ -88,11 +86,11 @@ with st.form("form_input"):
         st.subheader("Pelanggan")
         customer_segment = pilih("customer_segment")
         preferred_contact_channel = pilih("preferred_contact_channel")
-        account_age_months = isi_angka("account_age_months", bulat=True)
-        customer_rating = isi_angka("customer_rating", bulat=True)
-        survey_satisfaction_score = isi_angka("survey_satisfaction_score")
-        support_contact_count = isi_angka("support_contact_count", bulat=True)
-        estimated_monthly_spend_usd = isi_angka("estimated_monthly_spend_usd")
+        account_age_months = pilih("account_age_months")
+        customer_rating = pilih("customer_rating")
+        survey_satisfaction_score = pilih("survey_satisfaction_score")
+        support_contact_count = pilih("support_contact_count")
+        estimated_monthly_spend_usd = pilih("estimated_monthly_spend_usd")
 
     with c2:
         st.subheader("Pesanan & Produk")
@@ -101,17 +99,17 @@ with st.form("form_input"):
         order_value_band = pilih("order_value_band")
         order_priority = pilih("order_priority")
         payment_method = pilih("payment_method")
-        product_weight_kg = isi_angka("product_weight_kg")
-        order_amount_hike_pct = isi_angka("order_amount_hike_pct")
+        product_weight_kg = pilih("product_weight_kg")
+        order_amount_hike_pct = pilih("order_amount_hike_pct")
 
     with c3:
         st.subheader("Pengiriman")
         shipping_method = pilih("shipping_method")
         delivery_status = pilih("delivery_status")
-        promised_delivery_days = isi_angka("promised_delivery_days", bulat=True)
-        warehouse_processing_hours = isi_angka("warehouse_processing_hours")
-        delivery_attempts = isi_angka("delivery_attempts", bulat=True)
-        locker_distance_km = isi_angka("locker_distance_km")
+        promised_delivery_days = pilih("promised_delivery_days")
+        warehouse_processing_hours = pilih("warehouse_processing_hours")
+        delivery_attempts = pilih("delivery_attempts")
+        locker_distance_km = pilih("locker_distance_km")
 
     tombol = st.form_submit_button("Prediksi", type="primary")
 
