@@ -49,13 +49,23 @@ def pilih(kolom):
                         placeholder="Pilih", key=kolom)
 
 
+# besar langkah tombol + / - untuk kolom desimal
+langkah = {
+    "product_weight_kg": 0.5,
+    "survey_satisfaction_score": 0.5,
+    "estimated_monthly_spend_usd": 10.0,
+    "order_amount_hike_pct": 0.5,
+    "warehouse_processing_hours": 1.0,
+    "locker_distance_km": 0.5,
+}
+
+
 def isi_angka(kolom, bulat=False):
     bawah, _, atas = info["angka"][kolom]
     if bulat:
-        return st.number_input(label[kolom], int(bawah), int(atas), value=None, step=1,
-                               placeholder=f"{int(bawah)} - {int(atas)}", key=kolom)
-    return st.number_input(label[kolom], float(bawah), float(atas), value=None,
-                           placeholder=f"{bawah:g} - {atas:g}", key=kolom)
+        return st.number_input(label[kolom], int(bawah), int(atas), int(bawah), step=1, key=kolom)
+    return st.number_input(label[kolom], float(bawah), float(atas), float(bawah),
+                           step=langkah[kolom], key=kolom)
 
 
 # sidebar
@@ -70,7 +80,7 @@ with st.sidebar.expander("Penjelasan fitur"):
         st.write(f"**{kolom}** : {label[kolom]}")
 
 st.title("Prediksi Pengajuan Retur Pesanan")
-st.write("Isi semua data pesanan di bawah ini, lalu klik **Prediksi**.")
+st.write("Atur angka dengan tombol **−** / **+** dan pilih kategori dari daftar, lalu klik **Prediksi**.")
 
 with st.form("form_input"):
     tab1, tab2, tab3 = st.tabs(["Pelanggan", "Pesanan & Produk", "Pengiriman"])
