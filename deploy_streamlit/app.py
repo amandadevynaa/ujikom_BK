@@ -80,36 +80,42 @@ with st.sidebar.expander("Penjelasan fitur"):
 st.title("Prediksi Pengajuan Retur Pesanan")
 
 with st.form("form_input"):
-    c1, c2, c3 = st.columns(3, gap="large")
+    tab1, tab2, tab3 = st.tabs(["Pelanggan", "Pesanan & Produk", "Pengiriman"])
 
-    with c1:
-        st.subheader("Pelanggan")
-        customer_segment = pilih("customer_segment")
-        preferred_contact_channel = pilih("preferred_contact_channel")
-        account_age_months = pilih("account_age_months")
-        customer_rating = pilih("customer_rating")
-        survey_satisfaction_score = pilih("survey_satisfaction_score")
-        support_contact_count = pilih("support_contact_count")
-        estimated_monthly_spend_usd = pilih("estimated_monthly_spend_usd")
+    with tab1:
+        c1, c2 = st.columns(2)
+        with c1:
+            customer_segment = pilih("customer_segment")
+            preferred_contact_channel = pilih("preferred_contact_channel")
+            account_age_months = pilih("account_age_months")
+            customer_rating = pilih("customer_rating")
+        with c2:
+            survey_satisfaction_score = pilih("survey_satisfaction_score")
+            support_contact_count = pilih("support_contact_count")
+            estimated_monthly_spend_usd = pilih("estimated_monthly_spend_usd")
 
-    with c2:
-        st.subheader("Pesanan & Produk")
-        product_category = pilih("product_category")
-        package_size = pilih("package_size")
-        order_value_band = pilih("order_value_band")
-        order_priority = pilih("order_priority")
-        payment_method = pilih("payment_method")
-        product_weight_kg = pilih("product_weight_kg")
-        order_amount_hike_pct = pilih("order_amount_hike_pct")
+    with tab2:
+        c1, c2 = st.columns(2)
+        with c1:
+            product_category = pilih("product_category")
+            package_size = pilih("package_size")
+            order_value_band = pilih("order_value_band")
+            order_priority = pilih("order_priority")
+        with c2:
+            payment_method = pilih("payment_method")
+            product_weight_kg = pilih("product_weight_kg")
+            order_amount_hike_pct = pilih("order_amount_hike_pct")
 
-    with c3:
-        st.subheader("Pengiriman")
-        shipping_method = pilih("shipping_method")
-        delivery_status = pilih("delivery_status")
-        promised_delivery_days = pilih("promised_delivery_days")
-        warehouse_processing_hours = pilih("warehouse_processing_hours")
-        delivery_attempts = pilih("delivery_attempts")
-        locker_distance_km = pilih("locker_distance_km")
+    with tab3:
+        c1, c2 = st.columns(2)
+        with c1:
+            shipping_method = pilih("shipping_method")
+            delivery_status = pilih("delivery_status")
+            promised_delivery_days = pilih("promised_delivery_days")
+        with c2:
+            warehouse_processing_hours = pilih("warehouse_processing_hours")
+            delivery_attempts = pilih("delivery_attempts")
+            locker_distance_km = pilih("locker_distance_km")
 
     tombol = st.form_submit_button("Prediksi", type="primary")
 
@@ -137,10 +143,20 @@ if tombol:
         "locker_distance_km": locker_distance_km,
     }
 
-    belum_diisi = [label[k] for k, v in data.items() if v is None]
+    # cek kolom yang belum dipilih, dikelompokkan per tab
+    kolom_tab = {
+        "Pelanggan": list(data)[:7],
+        "Pesanan & Produk": list(data)[7:14],
+        "Pengiriman": list(data)[14:],
+    }
+    belum_diisi = []
+    for nama_tab, daftar in kolom_tab.items():
+        kosong = [label[k] for k in daftar if data[k] is None]
+        if kosong:
+            belum_diisi.append(f"**{nama_tab}**: " + ", ".join(kosong))
 
     if belum_diisi:
-        st.info("Pilih dulu: " + ", ".join(belum_diisi))
+        st.info("Masih ada yang belum dipilih, cek tab berikut:\n\n" + "\n\n".join(belum_diisi))
     else:
         df_input = pd.DataFrame([data])[info["kolom"]]
         peluang = model.predict_proba(df_input)[0][1]
