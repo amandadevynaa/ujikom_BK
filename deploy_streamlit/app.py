@@ -31,12 +31,17 @@ label = {
     "payment_method": "Metode pembayaran",
 }
 
-# pilihan nilai untuk kolom angka
+# pilihan untuk kolom kategori (prioritas diurutkan dari rendah ke tinggi)
 pilihan = dict(info["kategori"])
-pilihan["support_contact_count"] = list(range(0, 11))
-pilihan["survey_satisfaction_score"] = [x / 2 for x in range(2, 21)]
-pilihan["customer_rating"] = [1, 2, 3, 4, 5]
-pilihan["order_amount_hike_pct"] = [x / 2 for x in range(22, 61)]
+pilihan["order_priority"] = ["Low", "Normal", "High", "Urgent"]
+
+# langkah geser untuk kolom angka
+langkah = {
+    "support_contact_count": 1,
+    "survey_satisfaction_score": 0.5,
+    "customer_rating": 1,
+    "order_amount_hike_pct": 0.5,
+}
 
 # hanya 8 fitur paling berpengaruh yang ditanyakan,
 # kolom lain dibiarkan kosong dan diisi otomatis oleh imputer di pipeline
@@ -58,7 +63,7 @@ st.sidebar.caption("Form hanya menanyakan 8 data yang paling berpengaruh. "
                    "Data lainnya diisi otomatis dengan nilai yang paling umum.")
 
 st.title("Prediksi Pengajuan Retur Pesanan")
-st.caption("Pilih 8 data pesanan di bawah, lalu klik Prediksi.")
+st.caption("Geser setiap data pesanan di bawah, lalu klik Prediksi.")
 
 data = {}
 with st.form("form_input", border=False):
@@ -68,34 +73,36 @@ with st.form("form_input", border=False):
             with st.container(border=True):
                 st.subheader(judul)
                 for kolom in daftar:
-                    data[kolom] = st.selectbox(label[kolom], pilihan[kolom], index=None,
-                                               placeholder="Pilih", key=kolom)
+                    if kolom in langkah:
+                        tipe = type(langkah[kolom])
+                        bawah, tengah, atas = info["angka"][kolom]
+                        tengah = round(tengah / langkah[kolom]) * langkah[kolom]
+                        bawah, tengah, atas = tipe(bawah), tipe(tengah), tipe(atas)
+                        data[kolom] = st.slider(label[kolom], bawah, atas, tengah,
+                                                step=langkah[kolom], key=kolom)
+                    else:
+                        data[kolom] = st.select_slider(label[kolom], pilihan[kolom], key=kolom)
 
     tombol = st.form_submit_button("Prediksi", type="primary", use_container_width=True)
 
 if tombol:
-    kosong = [label[k] for k, v in data.items() if v is None]
+    df_input = pd.DataFrame([data]).reindex(columns=info["kolom"])
+    peluang = model.predict_proba(df_input)[0][1]
+    hasil = model.predict(df_input)[0]
 
-    if kosong:
-        st.info("Masih ada yang belum dipilih: " + ", ".join(kosong))
-    else:
-        df_input = pd.DataFrame([data]).reindex(columns=info["kolom"])
-        peluang = model.predict_proba(df_input)[0][1]
-        hasil = model.predict(df_input)[0]
-
-        with st.container(border=True):
-            kiri, kanan = st.columns([2, 1])
-            with kiri:
-                st.subheader("Hasil Prediksi")
-                if hasil == 1:
-                    st.markdown("### Pesanan ini :orange[berisiko diretur]")
-                    st.write("Sebaiknya pelanggan dihubungi lebih awal untuk mencegah retur.")
-                else:
-                    st.markdown("### Pesanan ini :blue[kemungkinan tidak diretur]")
-                    st.write("Tidak ada tanda risiko retur yang tinggi.")
-            with kanan:
-                st.metric("Peluang Retur", f"{peluang * 100:.1f}%")
-                st.progress(float(peluang))
+    with st.container(border=True):
+        kiri, kanan = st.columns([2, 1])
+        with kiri:
+            st.subheader("Hasil Prediksi")
+            if hasil == 1:
+                st.markdown("### Pesanan ini :orange[berisiko diretur]")
+                st.write("Sebaiknya pelanggan dihubungi lebih awal untuk mencegah retur.")
+            else:
+                st.markdown("### Pesanan ini :blue[kemungkinan tidak diretur]")
+                st.write("Tidak ada tanda risiko retur yang tinggi.")
+        with kanan:
+            st.metric("Peluang Retur", f"{peluang * 100:.1f}%")
+            st.progress(float(peluang))
 
 # feature importance
 st.divider()
