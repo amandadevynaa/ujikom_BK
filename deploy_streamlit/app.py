@@ -5,125 +5,164 @@ import joblib
 import pandas as pd
 import streamlit as st
 
-st.set_page_config(page_title='Prediksi Retur Pesanan', page_icon='📦', layout='wide')
+st.set_page_config(page_title="Prediksi Retur Pesanan", layout="wide")
 
-KETERANGAN = {
-    'customer_segment': 'Segmen pelanggan',
-    'account_age_months': 'Umur akun (bulan)',
-    'customer_rating': 'Rating dari pelanggan (1–5)',
-    'survey_satisfaction_score': 'Skor survei kepuasan (1–10)',
-    'support_contact_count': 'Jumlah kontak ke CS',
-    'preferred_contact_channel': 'Saluran kontak favorit',
-    'estimated_monthly_spend_usd': 'Perkiraan belanja bulanan (USD)',
-    'product_category': 'Kategori produk',
-    'product_weight_kg': 'Berat produk (kg)',
-    'package_size': 'Ukuran paket',
-    'order_value_band': 'Rentang nilai pesanan (USD)',
-    'order_priority': 'Prioritas pesanan',
-    'payment_method': 'Metode pembayaran',
-    'order_amount_hike_pct': 'Kenaikan nilai pesanan (%)',
-    'shipping_method': 'Metode pengiriman',
-    'delivery_status': 'Status pengiriman',
-    'promised_delivery_days': 'Janji lama pengiriman (hari)',
-    'warehouse_processing_hours': 'Lama proses di gudang (jam)',
-    'delivery_attempts': 'Jumlah percobaan pengiriman',
-    'locker_distance_km': 'Jarak ke loker (km)',
-}
-
-KELOMPOK = {
-    'Pelanggan': ['customer_segment', 'account_age_months', 'customer_rating',
-                  'survey_satisfaction_score', 'support_contact_count',
-                  'preferred_contact_channel', 'estimated_monthly_spend_usd'],
-    'Pesanan & Produk': ['product_category', 'product_weight_kg', 'package_size',
-                         'order_value_band', 'order_priority', 'payment_method',
-                         'order_amount_hike_pct'],
-    'Pengiriman': ['shipping_method', 'delivery_status', 'promised_delivery_days',
-                   'warehouse_processing_hours', 'delivery_attempts', 'locker_distance_km'],
-}
-
-KOLOM_BULAT = {'account_age_months', 'customer_rating', 'support_contact_count',
-               'promised_delivery_days', 'delivery_attempts'}
-
-
-FOLDER = Path(__file__).parent
+folder = Path(__file__).parent
 
 
 @st.cache_resource
-def muat_model():
-    return joblib.load(FOLDER / 'model_retur.pkl')
+def load_model():
+    return joblib.load(folder / "model_retur.pkl")
 
 
-@st.cache_data
-def muat_info():
-    with open(FOLDER / 'info_fitur.json') as f:
-        return json.load(f)
+model = load_model()
+
+with open(folder / "info_fitur.json") as f:
+    info = json.load(f)
+
+label = {
+    "customer_segment": "Segmen pelanggan",
+    "account_age_months": "Umur akun (bulan)",
+    "customer_rating": "Rating dari pelanggan (1-5)",
+    "survey_satisfaction_score": "Skor survei kepuasan (1-10)",
+    "support_contact_count": "Jumlah kontak ke CS",
+    "preferred_contact_channel": "Saluran kontak favorit",
+    "estimated_monthly_spend_usd": "Perkiraan belanja bulanan (USD)",
+    "product_category": "Kategori produk",
+    "product_weight_kg": "Berat produk (kg)",
+    "package_size": "Ukuran paket",
+    "order_value_band": "Rentang nilai pesanan (USD)",
+    "order_priority": "Prioritas pesanan",
+    "payment_method": "Metode pembayaran",
+    "order_amount_hike_pct": "Kenaikan nilai pesanan (%)",
+    "shipping_method": "Metode pengiriman",
+    "delivery_status": "Status pengiriman",
+    "promised_delivery_days": "Janji lama pengiriman (hari)",
+    "warehouse_processing_hours": "Lama proses di gudang (jam)",
+    "delivery_attempts": "Jumlah percobaan pengiriman",
+    "locker_distance_km": "Jarak ke loker (km)",
+}
 
 
-@st.cache_data
-def hitung_importance(_model):
-    nama = _model.named_steps['columntransformer'].get_feature_names_out()
-    nama = [n.split('__')[1] for n in nama]
-    nilai = _model.named_steps['randomforestclassifier'].feature_importances_
-    return pd.Series(nilai, index=nama).sort_values(ascending=False).head(10)
+def pilih(kolom):
+    return st.selectbox(label[kolom], info["kategori"][kolom], index=None,
+                        placeholder="Pilih", key=kolom)
 
 
-def input_fitur(kolom, info):
-    label = KETERANGAN[kolom]
-    if kolom in info['kategori']:
-        return st.selectbox(label, info['kategori'][kolom], key=kolom)
-    minimum, median, maksimum = info['angka'][kolom]
-    if kolom in KOLOM_BULAT:
-        return st.number_input(label, int(minimum), int(maksimum), int(median), step=1, key=kolom)
-    return st.number_input(label, float(minimum), float(maksimum), float(median), key=kolom)
+def isi_angka(kolom, bulat=False):
+    bawah, _, atas = info["angka"][kolom]
+    if bulat:
+        return st.number_input(label[kolom], int(bawah), int(atas), value=None, step=1,
+                               placeholder=f"{int(bawah)} - {int(atas)}", key=kolom)
+    return st.number_input(label[kolom], float(bawah), float(atas), value=None,
+                           placeholder=f"{bawah:g} - {atas:g}", key=kolom)
 
 
-model = muat_model()
-info = muat_info()
+# sidebar
+st.sidebar.header("Tentang Model")
+st.sidebar.write("Model yang dipakai adalah Random Forest hasil tuning, "
+                 "dengan preprocessing dan SMOTE di dalam pipeline.")
+st.sidebar.write("Hasil pada data uji:")
+st.sidebar.table(pd.DataFrame({"Nilai": [0.851, 0.706, 0.691, 0.698]},
+                              index=["Accuracy", "Precision", "Recall", "F1-Score"]))
+with st.sidebar.expander("Penjelasan fitur"):
+    for kolom in label:
+        st.write(f"**{kolom}** : {label[kolom]}")
 
-with st.sidebar:
-    st.header('Tentang Model')
-    st.write('Model: **Random Forest** (hasil hyperparameter tuning) dengan preprocessing dan SMOTE di dalam pipeline.')
-    st.write('Performa pada data uji:')
-    st.table(pd.DataFrame({'Nilai': [0.851, 0.706, 0.691, 0.698]},
-                          index=['Accuracy', 'Precision', 'Recall', 'F1-Score']))
-    with st.expander('Penjelasan fitur'):
-        for kolom, ket in KETERANGAN.items():
-            st.markdown(f'- `{kolom}`: {ket}')
+st.title("Prediksi Pengajuan Retur Pesanan")
+st.write("Isi semua data pesanan di bawah ini, lalu klik **Prediksi**.")
 
-st.title('📦 Prediksi Pengajuan Retur Pesanan')
-st.write('Isi data pesanan di bawah, lalu tekan **Prediksi** untuk melihat apakah pesanan '
-         'berisiko diretur. Nilai awal setiap kolom adalah nilai tengah (median) dari data latih.')
+with st.form("form_input"):
+    tab1, tab2, tab3 = st.tabs(["Pelanggan", "Pesanan & Produk", "Pengiriman"])
 
-with st.form('form_prediksi'):
-    data = {}
-    for tab, (nama_kelompok, daftar_kolom) in zip(st.tabs(list(KELOMPOK)), KELOMPOK.items()):
-        with tab:
-            kiri, kanan = st.columns(2)
-            for i, kolom in enumerate(daftar_kolom):
-                with kiri if i % 2 == 0 else kanan:
-                    data[kolom] = input_fitur(kolom, info)
-    tombol = st.form_submit_button('Prediksi', type='primary', use_container_width=True)
+    with tab1:
+        c1, c2 = st.columns(2)
+        with c1:
+            customer_segment = pilih("customer_segment")
+            account_age_months = isi_angka("account_age_months", bulat=True)
+            customer_rating = isi_angka("customer_rating", bulat=True)
+            survey_satisfaction_score = isi_angka("survey_satisfaction_score")
+        with c2:
+            support_contact_count = isi_angka("support_contact_count", bulat=True)
+            preferred_contact_channel = pilih("preferred_contact_channel")
+            estimated_monthly_spend_usd = isi_angka("estimated_monthly_spend_usd")
+
+    with tab2:
+        c1, c2 = st.columns(2)
+        with c1:
+            product_category = pilih("product_category")
+            product_weight_kg = isi_angka("product_weight_kg")
+            package_size = pilih("package_size")
+            order_value_band = pilih("order_value_band")
+        with c2:
+            order_priority = pilih("order_priority")
+            payment_method = pilih("payment_method")
+            order_amount_hike_pct = isi_angka("order_amount_hike_pct")
+
+    with tab3:
+        c1, c2 = st.columns(2)
+        with c1:
+            shipping_method = pilih("shipping_method")
+            delivery_status = pilih("delivery_status")
+            promised_delivery_days = isi_angka("promised_delivery_days", bulat=True)
+        with c2:
+            warehouse_processing_hours = isi_angka("warehouse_processing_hours")
+            delivery_attempts = isi_angka("delivery_attempts", bulat=True)
+            locker_distance_km = isi_angka("locker_distance_km")
+
+    tombol = st.form_submit_button("Prediksi", type="primary")
 
 if tombol:
-    masukan = pd.DataFrame([data])[info['kolom']]
-    peluang = model.predict_proba(masukan)[0][1]
-    prediksi = model.predict(masukan)[0]
+    data = {
+        "customer_segment": customer_segment,
+        "account_age_months": account_age_months,
+        "customer_rating": customer_rating,
+        "survey_satisfaction_score": survey_satisfaction_score,
+        "support_contact_count": support_contact_count,
+        "preferred_contact_channel": preferred_contact_channel,
+        "estimated_monthly_spend_usd": estimated_monthly_spend_usd,
+        "product_category": product_category,
+        "product_weight_kg": product_weight_kg,
+        "package_size": package_size,
+        "order_value_band": order_value_band,
+        "order_priority": order_priority,
+        "payment_method": payment_method,
+        "order_amount_hike_pct": order_amount_hike_pct,
+        "shipping_method": shipping_method,
+        "delivery_status": delivery_status,
+        "promised_delivery_days": promised_delivery_days,
+        "warehouse_processing_hours": warehouse_processing_hours,
+        "delivery_attempts": delivery_attempts,
+        "locker_distance_km": locker_distance_km,
+    }
 
-    st.subheader('Hasil Prediksi')
-    kol1, kol2 = st.columns([1, 2])
-    kol1.metric('Peluang Retur', f'{peluang:.1%}')
-    with kol2:
-        if prediksi == 1:
-            st.error('⚠️ Pesanan ini **berisiko diretur**. Pertimbangkan untuk menghubungi pelanggan lebih awal.')
-        else:
-            st.success('✅ Pesanan ini **kemungkinan tidak diretur**.')
+    belum_diisi = [label[k] for k, v in data.items() if v is None]
+
+    if belum_diisi:
+        st.warning("Data berikut belum diisi: " + ", ".join(belum_diisi))
+    else:
+        df_input = pd.DataFrame([data])[info["kolom"]]
+        peluang = model.predict_proba(df_input)[0][1]
+        hasil = model.predict(df_input)[0]
+
+        st.subheader("Hasil Prediksi")
+        st.metric("Peluang Retur", f"{peluang * 100:.1f}%")
         st.progress(float(peluang))
 
-    with st.expander('Lihat data yang dimasukkan'):
-        st.dataframe(masukan.T.rename(columns={0: 'Nilai'}).astype(str))
+        if hasil == 1:
+            st.error("Pesanan ini **berisiko diretur**. Sebaiknya pelanggan dihubungi lebih awal.")
+        else:
+            st.success("Pesanan ini **kemungkinan tidak diretur**.")
 
+# feature importance
 st.divider()
-st.subheader('Faktor yang Paling Memengaruhi Retur')
-st.write('10 fitur dengan pengaruh terbesar pada keputusan model (feature importance).')
-st.bar_chart(hitung_importance(model), horizontal=True, color='#1E88E5')
-st.caption('Makin sering pelanggan menghubungi CS dan makin rendah skor kepuasannya, makin besar peluang retur.')
+st.subheader("Faktor yang Paling Memengaruhi Retur")
+
+nama_fitur = model.named_steps["columntransformer"].get_feature_names_out()
+nama_fitur = [n.split("__")[1] for n in nama_fitur]
+importance = pd.Series(model.named_steps["randomforestclassifier"].feature_importances_,
+                       index=nama_fitur).sort_values(ascending=False).head(10)
+
+st.bar_chart(importance, horizontal=True, color="#1E88E5")
+st.caption("Semakin sering pelanggan menghubungi CS dan semakin rendah skor kepuasannya, "
+           "semakin besar peluang pesanan diretur.")
